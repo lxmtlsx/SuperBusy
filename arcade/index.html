@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Super Busy — Maze Chase (Classic)</title>
+<link rel="shortcut icon" href="TemplateData/favicon.ico">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; touch-action: none; overscroll-behavior: none; }
+  #unity-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; background: #000; outline: none; touch-action: none; }
+  #loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #fff; font: 600 16px system-ui, sans-serif; background: #0b0f1a; }
+  #loader b { font: 800 34px Impact, system-ui, sans-serif; letter-spacing: .04em; }
+  #bar { width: min(60vw, 360px); height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
+  #fill { width: 0; height: 100%; background: #f5c542; transition: width .2s; }
+  #fs { position: fixed; right: 12px; bottom: 12px; z-index: 10; width: 40px; height: 40px; border: 0; border-radius: 8px; background: rgba(0,0,0,.45); color: #fff; font-size: 20px; cursor: pointer; }
+  #fs:hover { background: rgba(0,0,0,.7); }
+  #hint { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 9; color: rgba(255,255,255,.7); font: 500 13px system-ui, sans-serif; pointer-events: none; transition: opacity .6s; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="loader"><b>SUPER BUSY</b><div>Maze Chase · Classic</div><div id="bar"><div id="fill"></div></div><div id="pct">0%</div></div>
+<div id="hint"></div>
+<button id="fs" title="Fullscreen">⛶</button>
+<script>
+  var canvas = document.getElementById("unity-canvas");
+  var buildUrl = "Build";
+  var config = {
+    dataUrl: buildUrl + "/sb-pacman-original.data.unityweb",
+    frameworkUrl: buildUrl + "/sb-pacman-original.framework.js.unityweb",
+    codeUrl: buildUrl + "/sb-pacman-original.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "Actarus",
+    productName: "Super Busy",
+    productVersion: "1.0",
+    matchWebGLToCanvasSize: true,
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+  };
+  var touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+  function goFullscreen() {
+    var el = document.documentElement;
+    (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el);
+  }
+  document.getElementById("fs").onclick = goFullscreen;
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "f" || e.key === "F") goFullscreen();
+    if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].indexOf(e.key) >= 0) e.preventDefault();
+  });
+  document.addEventListener("fullscreenchange", function () {
+    document.getElementById("fs").style.display = document.fullscreenElement ? "none" : "block";
+  });
+  var s = document.createElement("script");
+  s.src = buildUrl + "/sb-pacman-original.loader.js";
+  s.onload = function () {
+    createUnityInstance(canvas, config, function (p) {
+      document.getElementById("fill").style.width = (p * 100) + "%";
+      document.getElementById("pct").textContent = Math.round(p * 100) + "%";
+    }).then(function (inst) {
+      window.unityInstance = inst;
+      document.getElementById("loader").style.display = "none";
+      canvas.focus();
+      var hint = document.getElementById("hint");
+      hint.textContent = touch ? "Swipe to move" : "Arrow keys / WASD to move · F = fullscreen";
+      setTimeout(function () { hint.style.opacity = 0; }, 6000);
+    }).catch(function (m) { alert(m); });
+  };
+  document.body.appendChild(s);
+</script>
+</body>
+</html>
