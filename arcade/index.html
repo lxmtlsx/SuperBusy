@@ -24,12 +24,41 @@
 <div id="hint"></div>
 <button id="fs" title="Fullscreen">⛶</button>
 <script>
+  // Frame-rate cap (performance fix 2026-12-10). On 120/144 Hz displays the browser fires requestAnimationFrame
+  // 120+ times a second and Unity renders a full frame on every one. Run the game frame at most ~60 times a second,
+  // still aligned to the display refresh (alternate refreshes are skipped). Gameplay uses Time.deltaTime, so speed is unchanged.
+  // ?fps=0 disables the cap, ?fps=N sets another cap (testing).
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var cap = q.has("fps") ? +q.get("fps") : 60;
+    if (!(cap > 0)) return;
+    var interval = 1000 / cap, next = 0, runTs = -1, seq = 0, live = {};
+    var raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
+    window.requestAnimationFrame = function (cb) {
+      var id = ++seq;
+      var tick = function (ts) {
+        if (!(id in live)) return;
+        // decide per display frame (all callbacks of one refresh run together), never per callback;
+        // accumulator keeps a ~60 fps average on 90/100/120/144/165 Hz displays without catch-up bursts
+        if (ts !== runTs) {
+          if (ts < next - 2) { live[id] = raf(tick); return; }
+          runTs = ts; next = Math.max(next + interval, ts + interval / 2);
+        }
+        delete live[id]; cb(ts);
+      };
+      live[id] = raf(tick);
+      return id;
+    };
+    window.cancelAnimationFrame = function (id) { if (id in live) { caf(live[id]); delete live[id]; } };
+  })();
+</script>
+<script>
   var canvas = document.getElementById("unity-canvas");
   var buildUrl = "Build";
   var config = {
-    dataUrl: buildUrl + "/sb-pacman-original.data.unityweb",
-    frameworkUrl: buildUrl + "/sb-pacman-original.framework.js.unityweb",
-    codeUrl: buildUrl + "/sb-pacman-original.wasm.unityweb",
+    dataUrl: buildUrl + "/sb-pacman-20261210.data.unityweb",
+    frameworkUrl: buildUrl + "/sb-pacman-20261210.framework.js.unityweb",
+    codeUrl: buildUrl + "/sb-pacman-20261210.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Actarus",
     productName: "Super Busy",
@@ -51,7 +80,7 @@
     document.getElementById("fs").style.display = document.fullscreenElement ? "none" : "block";
   });
   var s = document.createElement("script");
-  s.src = buildUrl + "/sb-pacman-original.loader.js";
+  s.src = buildUrl + "/sb-pacman-20261210.loader.js";
   s.onload = function () {
     createUnityInstance(canvas, config, function (p) {
       document.getElementById("fill").style.width = (p * 100) + "%";
